@@ -28,6 +28,7 @@ using ordered_json = nlohmann::ordered_json;
 
 #include <cstdio>
 #include <list>
+#include <ranges>
 #include <type_traits>
 #include <utility>
 
@@ -1132,6 +1133,20 @@ TEST_CASE("regression tests 2")
         };
         auto result = GetValue(jval);
         CHECK(!result.has_value());
+    }
+#endif
+
+#ifdef JSON_HAS_CPP_20
+    SECTION("issue #4916 - constructing array from C++20 ranges view does not work")
+    {
+        std::vector<int> nums{1, 2, 37, 42, 21};
+        auto filteredNums = nums | std::views::filter([](int i)
+        {
+            return i > 10;
+        });
+        json const j(filteredNums);
+        CHECK(j.type() == json::value_t::array);
+        CHECK(j == json({37, 42, 21}));
     }
 #endif
 }
